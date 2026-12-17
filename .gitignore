@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Node
+node_modules/
+
+# Database & local state
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
+# Logs & OS
+*.log
+.DS_Store
+dist/
+build/

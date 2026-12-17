@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Memory — resolve.iq AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { canvas: '#101522', surface: '#151C2C', 'ink-main': '#F7F8FC', 'ink-secondary': '#BBC5D6' },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Geist"', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/liquid-glass.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans text-ink-main antialiased">
+  <header class="sticky top-3 z-40 px-3 sm:px-6 pt-3">
+    <div class="glass-nav max-w-[1380px] mx-auto rounded-2xl px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" id="mobile-nav-toggle" class="lg:hidden btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+        <a href="../landing/LandingPage.html" class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-white/[0.08] border border-white/15 flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" stroke="#82AFFF" stroke-width="1.6"/>
+              <path d="M8.5 12.2L11 14.7L15.8 9.6" stroke="#F7F8FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="font-semibold text-[15px] tracking-tight text-[#F7F8FC] hidden sm:inline">resolve.iq <span class="text-[#82AFFF]">AI</span></span>
+        </a>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Main Navigation">
+        <a href="../dashboard/MainDashboard.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Dashboard</span>
+        </a>
+        <a href="../incidents/IncidentManagement.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="alert-circle" class="w-4 h-4"></i><span>Incidents</span>
+        </a>
+        <a href="../investigation-workspace/AIInvestigationWorkspace.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="search-check" class="w-4 h-4"></i><span>Investigations</span>
+        </a>
+        <a href="../memory-center/HindsightMemoryCenter.html" class="nav-pill is-active px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="database" class="w-4 h-4"></i><span>Memory</span>
+        </a>
+        <a href="../analytics/AnalyticsInsights.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i><span>Analytics</span>
+        </a>
+        <a href="/ai-assistant" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4"></i><span>AI Assistant</span>
+        </a>
+        <a href="../settings/Settings.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" id="global-search-trigger" class="btn-secondary h-9 px-3 inline-flex items-center gap-2 text-[#BBC5D6]" aria-label="Search">
+          <i data-lucide="search" class="w-4 h-4"></i>
+          <span class="hidden md:inline text-[13.5px]">Search</span>
+          <kbd class="hidden xl:inline font-mono text-[11px] text-[#929FB4] px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10">⌘K</kbd>
+        </button>
+        <select aria-label="Environment" class="apple-input px-3 py-1.5 text-[13.5px] hidden sm:block">
+          <option>Production</option>
+          <option>Staging</option>
+          <option>Development</option>
+        </select>
+        <button type="button" id="notif-btn" class="relative btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Notifications">
+          <i data-lucide="bell" class="w-4 h-4 text-[#BBC5D6]"></i>
+          <span id="notif-count" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#FF6B7D] text-white font-mono text-[10px] flex items-center justify-center">0</span>
+        </button>
+        <div class="relative">
+          <button type="button" id="profile-menu-btn" class="btn-secondary h-9 pl-1.5 pr-2.5 inline-flex items-center gap-2" aria-label="User profile">
+            <span class="w-6 h-6 rounded-full bg-[#82AFFF] text-[#0B101B] font-semibold text-[11px] flex items-center justify-center">AM</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#BBC5D6]"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1380px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" data-motion-page>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="type-page-title">Hindsight Memory Center</h1>
+        <p class="type-body mt-1">Search historical root causes, verified fixes, and failed attempts stored in Hindsight.</p>
+      </div>
+      <span id="mem-bank-status" class="status-pill status-memory font-mono self-start">Connecting...</span>
+    </div>
+
+    <section class="surface-panel grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]" id="mem-kpis">
+      <div class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support">Total Hindsight units</span>
+        <p id="mem-kpi-total" class="text-3xl font-semibold text-[#75DFF2] tabular-nums">—</p>
+      </div>
+      <div class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support">Incidents remembered</span>
+        <p id="mem-kpi-incidents" class="text-3xl font-semibold text-[#F7F8FC] tabular-nums">—</p>
+      </div>
+      <div class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support">Successful fixes</span>
+        <p id="mem-kpi-success" class="text-3xl font-semibold text-[#8DE2C1] tabular-nums">—</p>
+        <span id="mem-kpi-failed" class="type-meta text-[#FF94A1]">0 failed recorded</span>
+      </div>
+      <div class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support">Recall operations</span>
+        <p id="mem-kpi-recalls" class="text-3xl font-semibold text-[#B6A2FF] tabular-nums">—</p>
+      </div>
+    </section>
+
+    <section class="surface-panel grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
+      <div class="p-5 flex flex-col gap-1.5">
+        <span class="type-meta text-[#82AFFF] font-medium">1. Current Incident</span>
+        <p class="type-card-title">Live log ingestion</p>
+        <p class="type-support">Groq extracts failure symptoms and builds a semantic recall query.</p>
+      </div>
+      <div class="p-5 flex flex-col gap-1.5">
+        <div class="flex items-center gap-2">
+          <span class="status-pill status-memory">Memory Recalled</span>
+          <span class="status-pill status-violet">Historical Match</span>
+        </div>
+        <p class="type-card-title">Hindsight recall &amp; reflect</p>
+        <p class="type-support">Retrieves relevant root causes, verified fixes, and failed attempts.</p>
+      </div>
+      <div class="p-5 flex flex-col gap-1.5">
+        <span class="status-pill status-resolved self-start">New Knowledge Stored</span>
+        <p class="type-card-title">Persistent retention</p>
+        <p class="type-support">Confirmed engineer resolutions persist across restarts.</p>
+      </div>
+    </section>
+
+    <section class="surface-panel p-5 flex flex-col gap-3.5">
+      <label class="relative flex items-center">
+        <i data-lucide="search" class="w-4 h-4 text-[#929FB4] absolute left-3.5 pointer-events-none"></i>
+        <input id="mem-search" type="search" oninput="searchMemories()" placeholder="Search Hindsight memory by service, error, root cause, or resolution..." class="apple-input w-full pl-10 pr-4 py-2.5">
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="quickSearch('PostgreSQL')" class="btn-secondary px-3.5 py-1.5 text-[13px]">PostgreSQL</button>
+        <button type="button" onclick="quickSearch('Deployment')" class="btn-secondary px-3.5 py-1.5 text-[13px]">Deployments</button>
+        <button type="button" onclick="quickSearch('Payment Gateway')" class="btn-secondary px-3.5 py-1.5 text-[13px]">Payment API</button>
+        <button type="button" onclick="quickSearch('Redis')" class="btn-secondary px-3.5 py-1.5 text-[13px]">Redis</button>
+      </div>
+    </section>
+
+    <section class="surface-panel overflow-hidden">
+      <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+        <h2 class="type-card-title">Stored &amp; recalled memories</h2>
+        <span class="type-support">Click any row to inspect memory details</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead class="border-b border-white/[0.08] type-support">
+            <tr>
+              <th class="px-5 py-3 font-medium">Memory</th>
+              <th class="px-5 py-3 font-medium">Incident</th>
+              <th class="px-5 py-3 font-medium">Root cause</th>
+              <th class="px-5 py-3 font-medium">Resolution</th>
+              <th class="px-5 py-3 font-medium">Outcome</th>
+              <th class="px-5 py-3 font-medium">Updated</th>
+            </tr>
+          </thead>
+          <tbody id="memory-rows" class="divide-y divide-white/[0.07]"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="surface-panel p-5 flex flex-col gap-4">
+      <h2 class="type-card-title">Memory operation timeline</h2>
+      <div id="mem-activity-timeline" class="grid grid-cols-1 md:grid-cols-3 gap-3.5"></div>
+    </section>
+  </main>
+
+  <!-- Memory Detail Modal (Morphs from clicked memory row) -->
+  <div id="memory-detail-modal" hidden class="glass-backdrop fixed inset-0 flex items-center justify-center p-4">
+    <div class="glass-overlay rounded-2xl max-w-xl w-full p-6 flex flex-col gap-4" data-modal-dialog>
+      <header class="flex items-start justify-between border-b border-white/[0.1] pb-3.5" data-morph-child>
+        <div>
+          <span id="md-inc-id" class="font-mono text-[13px] text-[#75DFF2]">INC</span>
+          <h2 id="md-title" class="type-card-title mt-0.5">Memory Detail</h2>
+        </div>
+        <button type="button" id="close-memory-modal-btn" class="btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Close"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </header>
+      <div class="flex flex-col gap-3.5 type-body" data-morph-child>
+        <div><p class="type-meta">Root cause</p><p id="md-root" class="text-[#F7F8FC] mt-0.5">—</p></div>
+        <div><p class="type-meta">Resolution / context</p><p id="md-res" class="text-[#BBC5D6] mt-0.5">—</p></div>
+        <div class="flex items-center gap-3"><span id="md-outcome" class="status-pill status-resolved">Succeeded</span><span id="md-meta" class="type-meta font-mono"></span></div>
+      </div>
+      <footer class="flex justify-end gap-2.5 pt-3 border-t border-white/[0.1]" data-morph-child>
+        <a id="md-open-inc" href="../investigation-workspace/AIInvestigationWorkspace.html" class="btn-primary px-4 py-2">Open incident</a>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="/static/motion-system.js"></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

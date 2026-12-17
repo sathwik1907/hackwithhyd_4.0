@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — resolve.iq AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#101522',
+            surface: '#151C2C',
+            elevated: '#202A3B',
+            'ink-main': '#F7F8FC',
+            'ink-secondary': '#BBC5D6',
+            'ink-muted': '#929FB4',
+            'accent-blue': '#82AFFF',
+            'accent-lavender': '#B6A2FF',
+            'accent-cyan': '#75DFF2',
+          },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Geist"', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/liquid-glass.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans text-ink-main antialiased">
+  <!-- Layer 3: Floating macOS Liquid Glass Navigation -->
+  <header class="sticky top-3 z-40 px-3 sm:px-6 pt-3">
+    <div class="glass-nav max-w-[1380px] mx-auto rounded-2xl px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" id="mobile-nav-toggle" class="lg:hidden btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+        <a href="../landing/LandingPage.html" class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-white/[0.08] border border-white/15 flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" stroke="#82AFFF" stroke-width="1.6"/>
+              <path d="M8.5 12.2L11 14.7L15.8 9.6" stroke="#F7F8FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="font-semibold text-[15px] tracking-tight text-[#F7F8FC] hidden sm:inline">resolve.iq <span class="text-[#82AFFF]">AI</span></span>
+        </a>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Main Navigation">
+        <a href="../dashboard/MainDashboard.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Dashboard</span>
+        </a>
+        <a href="../incidents/IncidentManagement.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="alert-circle" class="w-4 h-4"></i><span>Incidents</span>
+        </a>
+        <a href="../investigation-workspace/AIInvestigationWorkspace.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="search-check" class="w-4 h-4"></i><span>Investigations</span>
+        </a>
+        <a href="../memory-center/HindsightMemoryCenter.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="database" class="w-4 h-4"></i><span>Memory</span>
+        </a>
+        <a href="../analytics/AnalyticsInsights.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i><span>Analytics</span>
+        </a>
+        <a href="/ai-assistant" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4"></i><span>AI Assistant</span>
+        </a>
+        <a href="../settings/Settings.html" class="nav-pill is-active px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" id="global-search-trigger" class="btn-secondary h-9 px-3 inline-flex items-center gap-2 text-[#BBC5D6]" aria-label="Search">
+          <i data-lucide="search" class="w-4 h-4"></i>
+          <span class="hidden md:inline text-[13.5px]">Search</span>
+          <kbd class="hidden xl:inline font-mono text-[11px] text-[#929FB4] px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10">⌘K</kbd>
+        </button>
+        <select aria-label="Environment" class="apple-input px-3 py-1.5 text-[13.5px] hidden sm:block">
+          <option>Production</option>
+          <option>Staging</option>
+          <option>Development</option>
+        </select>
+        <button type="button" id="notif-btn" class="relative btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Notifications">
+          <i data-lucide="bell" class="w-4 h-4 text-[#BBC5D6]"></i>
+          <span id="notif-count" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#FF6B7D] text-white font-mono text-[10px] flex items-center justify-center">0</span>
+        </button>
+        <div class="relative">
+          <button type="button" id="profile-menu-btn" class="btn-secondary h-9 pl-1.5 pr-2.5 inline-flex items-center gap-2" aria-label="User profile">
+            <span class="w-6 h-6 rounded-full bg-[#82AFFF] text-[#0B101B] font-semibold text-[11px] flex items-center justify-center">AM</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#BBC5D6]"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1180px] mx-auto px-4 sm:px-8 py-9 flex flex-col gap-8" data-motion-page>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="type-page-title">System Settings</h1>
+        <p class="type-body mt-1.5">Configure Hindsight persistent memory, Groq AI reasoning, appearance, and live service diagnostics.</p>
+      </div>
+      <button type="button" id="set-retest-btn" class="btn-secondary px-4 py-2.5 inline-flex items-center gap-2 self-start sm:self-auto">
+        <i data-lucide="refresh-cw" class="w-4 h-4 text-[#82AFFF]"></i>
+        <span>Test connections</span>
+      </button>
+    </div>
+
+    <!-- Balanced macOS System Settings 2-Column Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+      <!-- Left Settings Column -->
+      <div class="lg:col-span-7 flex flex-col gap-7">
+        <!-- 1. Hindsight Persistent Memory -->
+        <section class="flex flex-col gap-2.5" data-motion-stagger>
+          <h2 class="type-label text-[#BBC5D6] px-1">1. Hindsight Persistent Memory</h2>
+          <div class="surface-panel divide-y divide-white/[0.08]">
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="type-label">Memory engine connection</p>
+                <p class="type-support mt-0.5">Persistent operational memory bank on Vectorize Hindsight</p>
+              </div>
+              <span id="set-hs-badge" class="status-pill status-memory">Checking...</span>
+            </div>
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <label for="set-bank-id" class="type-label">Memory bank ID</label>
+              <input id="set-bank-id" type="text" readonly value="resonance-incidents" class="apple-input sm:w-72 px-3.5 py-2 font-mono text-[13.5px]">
+            </div>
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <label for="set-hs-url" class="type-label">Hindsight API base URL</label>
+              <input id="set-hs-url" type="url" readonly value="https://api.hindsight.vectorize.io" class="apple-input sm:w-72 px-3.5 py-2 font-mono text-[13.5px]">
+            </div>
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="type-label">Auto-retain verified resolutions</p>
+                <p class="type-support mt-0.5">Store engineer feedback and lessons learned into Hindsight</p>
+              </div>
+              <button type="button" id="set-auto-retain-switch" class="ios-switch" role="switch" aria-checked="true" data-checked="true" aria-label="Auto-retain verified resolutions"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. AI Model Configuration -->
+        <section class="flex flex-col gap-2.5" data-motion-stagger>
+          <h2 class="type-label text-[#BBC5D6] px-1">2. AI Model Configuration</h2>
+          <div class="surface-panel divide-y divide-white/[0.08]">
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="type-label">Groq inference status</p>
+                <p id="set-groq-detail" class="type-support mt-0.5">Structured JSON triage and root-cause synthesis</p>
+              </div>
+              <span id="set-groq-badge" class="status-pill status-low">Checking...</span>
+            </div>
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <label for="set-groq-model" class="type-label">Active model</label>
+              <input id="set-groq-model" type="text" readonly value="openai/gpt-oss-120b" class="apple-input sm:w-72 px-3.5 py-2 font-mono text-[13.5px]">
+            </div>
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <label for="set-api-url" class="type-label">Backend REST base URL</label>
+              <input id="set-api-url" type="url" readonly value="http://localhost:8000/api" class="apple-input sm:w-72 px-3.5 py-2 font-mono text-[13.5px]">
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Application Preferences -->
+        <section class="flex flex-col gap-2.5" data-motion-stagger>
+          <h2 class="type-label text-[#BBC5D6] px-1">5. Application Preferences</h2>
+          <div class="surface-panel divide-y divide-white/[0.08]">
+            <div class="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <p class="type-label">Default environment</p>
+                <p class="type-support mt-0.5">Initial cluster filter on dashboard and incidents</p>
+              </div>
+              <select id="set-default-env" class="apple-input sm:w-52 px-3.5 py-2">
+                <option>Production</option>
+                <option>Staging</option>
+                <option>Development</option>
+              </select>
+            </div>
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="type-label">Require human approval for destructive commands</p>
+                <p class="type-support mt-0.5">resolve.iq AI never executes commands autonomously</p>
+              </div>
+              <span class="status-pill status-resolved">Enforced</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Settings Column -->
+      <div class="lg:col-span-5 flex flex-col gap-7">
+        <!-- 3. Appearance -->
+        <section class="flex flex-col gap-2.5" data-motion-stagger>
+          <h2 class="type-label text-[#BBC5D6] px-1">3. Appearance</h2>
+          <div class="surface-panel divide-y divide-white/[0.08]">
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="type-label">Obsidian deep contrast</p>
+                <p class="type-support mt-0.5">Darker glass surfaces for low-light operations</p>
+              </div>
+              <button type="button" id="set-theme-switch" class="ios-switch" role="switch" aria-checked="false" data-checked="false" aria-label="Obsidian deep contrast"></button>
+            </div>
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="type-label">Motion preference</p>
+                <p class="type-support mt-0.5">Follows OS <code class="font-mono text-[#75DFF2]">prefers-reduced-motion</code></p>
+              </div>
+              <span id="set-motion-status" class="status-pill status-low">Standard</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Live Service Connections -->
+        <section class="flex flex-col gap-2.5" data-motion-stagger>
+          <div class="flex items-center justify-between px-1">
+            <h2 class="type-label text-[#BBC5D6]">4. Live Service Connections</h2>
+            <a href="/docs" class="text-[13px] text-[#82AFFF] hover:underline">Swagger docs →</a>
+          </div>
+          <div id="settings-health-grid" class="surface-panel divide-y divide-white/[0.08]"></div>
+        </section>
+
+        <!-- 6. Account and Security -->
+        <section class="flex flex-col gap-2.5" data-motion-stagger>
+          <h2 class="type-label text-[#BBC5D6] px-1">6. Account &amp; Security</h2>
+          <div class="surface-panel divide-y divide-white/[0.08]">
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-full bg-[#82AFFF] text-[#0B101B] font-semibold text-[14px] flex items-center justify-center">AM</span>
+                <div>
+                  <p class="type-label">Arjun Mehta</p>
+                  <p class="type-support">Principal SRE • arjun.mehta@resolveiq.ai</p>
+                </div>
+              </div>
+              <span class="status-pill status-resolved">Active</span>
+            </div>
+            <div class="px-5 py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="type-label">Credentials storage</p>
+                <p class="type-support mt-0.5">API keys remain strictly server-side in <code class="font-mono">.env</code></p>
+              </div>
+              <a href="../login/LoginDemoAccess.html" class="btn-secondary px-3.5 py-1.5 text-[13px] text-[#FF94A1]">Sign out</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/static/motion-system.js"></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

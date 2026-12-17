@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — resolve.iq AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { canvas: '#101522', surface: '#151C2C', 'ink-main': '#F7F8FC', 'ink-secondary': '#BBC5D6' },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Geist"', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/liquid-glass.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans text-ink-main antialiased">
+  <header class="sticky top-3 z-40 px-3 sm:px-6 pt-3">
+    <div class="glass-nav max-w-[1380px] mx-auto rounded-2xl px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" id="mobile-nav-toggle" class="lg:hidden btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+        <a href="../landing/LandingPage.html" class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-white/[0.08] border border-white/15 flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" stroke="#82AFFF" stroke-width="1.6"/>
+              <path d="M8.5 12.2L11 14.7L15.8 9.6" stroke="#F7F8FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="font-semibold text-[15px] tracking-tight text-[#F7F8FC] hidden sm:inline">resolve.iq <span class="text-[#82AFFF]">AI</span></span>
+        </a>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Main Navigation">
+        <a href="../dashboard/MainDashboard.html" class="nav-pill is-active px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Dashboard</span>
+        </a>
+        <a href="../incidents/IncidentManagement.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="alert-circle" class="w-4 h-4"></i><span>Incidents</span>
+        </a>
+        <a href="../investigation-workspace/AIInvestigationWorkspace.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="search-check" class="w-4 h-4"></i><span>Investigations</span>
+        </a>
+        <a href="../memory-center/HindsightMemoryCenter.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="database" class="w-4 h-4"></i><span>Memory</span>
+        </a>
+        <a href="../analytics/AnalyticsInsights.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i><span>Analytics</span>
+        </a>
+        <a href="/ai-assistant" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4"></i><span>AI Assistant</span>
+        </a>
+        <a href="../settings/Settings.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" id="global-search-trigger" class="btn-secondary h-9 px-3 inline-flex items-center gap-2 text-[#BBC5D6]" aria-label="Search">
+          <i data-lucide="search" class="w-4 h-4"></i>
+          <span class="hidden md:inline text-[13.5px]">Search</span>
+          <kbd class="hidden xl:inline font-mono text-[11px] text-[#929FB4] px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10">⌘K</kbd>
+        </button>
+        <select aria-label="Environment" class="apple-input px-3 py-1.5 text-[13.5px] hidden sm:block">
+          <option>Production</option>
+          <option>Staging</option>
+          <option>Development</option>
+        </select>
+        <button type="button" id="notif-btn" class="relative btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Notifications">
+          <i data-lucide="bell" class="w-4 h-4 text-[#BBC5D6]"></i>
+          <span id="notif-count" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#FF6B7D] text-white font-mono text-[10px] flex items-center justify-center">0</span>
+        </button>
+        <div class="relative">
+          <button type="button" id="profile-menu-btn" class="btn-secondary h-9 pl-1.5 pr-2.5 inline-flex items-center gap-2" aria-label="User profile">
+            <span class="w-6 h-6 rounded-full bg-[#82AFFF] text-[#0B101B] font-semibold text-[11px] flex items-center justify-center">AM</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#BBC5D6]"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1380px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-7" data-motion-page>
+    <section class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="type-page-title">Good evening, Arjun</h1>
+        <div class="flex flex-wrap items-center gap-3 mt-1.5 type-support">
+          <span id="dash-system-pill" class="inline-flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-[#8DE2C1]"></span><span>System operational</span></span>
+          <span class="text-white/20">•</span>
+          <span id="dash-ai-pill">Groq checking...</span>
+          <span class="text-white/20">•</span>
+          <span id="dash-hs-pill" class="text-[#75DFF2]">Hindsight checking...</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="button" id="dash-compare-btn" class="btn-secondary px-4 py-2.5 inline-flex items-center gap-2">
+          <i data-lucide="git-compare" class="w-4 h-4 text-[#B6A2FF]"></i>
+          <span>Memory comparison</span>
+        </button>
+        <a href="../investigate-new/NewIncidentInvestigation.html" class="btn-primary px-4 py-2.5 inline-flex items-center gap-2">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Create incident</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 6-Metric Operational Strip (Click any KPI widget to morph-expand details) -->
+    <section class="surface-panel grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08] overflow-hidden" id="dash-kpi-grid">
+      <div role="button" tabindex="0" data-kpi-metric="total" class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support flex items-center justify-between">Total incidents <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#929FB4] opacity-70"></i></span>
+        <p id="kpi-total" class="text-3xl font-semibold text-[#F7F8FC] tabular-nums">—</p>
+        <span class="type-meta">SQLite store</span>
+      </div>
+      <div role="button" tabindex="0" data-kpi-metric="active" class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support flex items-center justify-between">Active <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#929FB4] opacity-70"></i></span>
+        <p id="kpi-active" class="text-3xl font-semibold text-[#F7F8FC] tabular-nums">—</p>
+        <span id="kpi-active-sub" class="type-meta text-[#FFBA82]">Triaging</span>
+      </div>
+      <div role="button" tabindex="0" data-kpi-metric="critical" class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support flex items-center justify-between">Critical <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#929FB4] opacity-70"></i></span>
+        <p id="kpi-critical" class="text-3xl font-semibold text-[#FF94A1] tabular-nums">—</p>
+        <span class="type-meta">Priority focus</span>
+      </div>
+      <div role="button" tabindex="0" data-kpi-metric="resolved" class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support flex items-center justify-between">Resolved <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#929FB4] opacity-70"></i></span>
+        <p id="kpi-resolved" class="text-3xl font-semibold text-[#8DE2C1] tabular-nums">—</p>
+        <span id="kpi-resolved-sub" class="type-meta">Verified closed</span>
+      </div>
+      <div role="button" tabindex="0" data-kpi-metric="mttr" class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support flex items-center justify-between">Avg resolution <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#929FB4] opacity-70"></i></span>
+        <p id="kpi-mttr" class="text-3xl font-semibold text-[#F7F8FC] tabular-nums">—</p>
+        <span class="type-meta">Mean MTTR</span>
+      </div>
+      <div role="button" tabindex="0" data-kpi-metric="recall" class="p-5 flex flex-col gap-1" data-motion-stagger>
+        <span class="type-support flex items-center justify-between">AI match rate <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-[#929FB4] opacity-70"></i></span>
+        <p id="kpi-success-rate" class="text-3xl font-semibold text-[#75DFF2] tabular-nums">—</p>
+        <span id="kpi-memories-sub" class="type-meta">Hindsight recall</span>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-6 surface-panel p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="type-card-title">Resolution time trend</h2>
+            <p class="type-support">Minutes to resolution across incidents</p>
+          </div>
+          <a href="../analytics/AnalyticsInsights.html" class="text-[14px] text-[#82AFFF] hover:underline">Analytics →</a>
+        </div>
+        <svg id="dash-trend-svg" viewBox="0 0 600 170" class="w-full h-44" role="img" aria-label="Incident resolution trend">
+          <defs>
+            <linearGradient id="dashTrendGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#82AFFF" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="#82AFFF" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="42" x2="600" y2="42" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+          <line x1="0" y1="84" x2="600" y2="84" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+          <line x1="0" y1="126" x2="600" y2="126" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+          <path id="dash-trend-area" fill="url(#dashTrendGrad)" d=""></path>
+          <polyline id="dash-trend-line" fill="none" stroke="#82AFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points=""></polyline>
+        </svg>
+      </div>
+
+      <div class="lg:col-span-3 surface-panel p-6 flex flex-col gap-4">
+        <div>
+          <h2 class="type-card-title">Severity distribution</h2>
+          <p class="type-support">Logged incident counts</p>
+        </div>
+        <div id="dash-severity-bars" class="flex flex-col gap-3.5 my-auto"></div>
+      </div>
+
+      <div class="lg:col-span-3 surface-panel p-6 flex flex-col gap-4">
+        <div>
+          <h2 class="type-card-title">System health</h2>
+          <p class="type-support">Monitored service states</p>
+        </div>
+        <div id="dash-services-list" class="flex flex-col divide-y divide-white/[0.07]"></div>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div class="lg:col-span-5 surface-panel overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+          <h2 class="type-card-title">Recent incidents</h2>
+          <a href="../incidents/IncidentManagement.html" class="text-[14px] text-[#82AFFF] hover:underline">View all</a>
+        </div>
+        <div id="dash-recent-incidents" class="divide-y divide-white/[0.07]"></div>
+      </div>
+
+      <div class="lg:col-span-4 surface-panel overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+          <h2 class="type-card-title">Recent AI investigations</h2>
+          <a href="../investigation-workspace/AIInvestigationWorkspace.html" class="text-[14px] text-[#82AFFF] hover:underline">Workspace</a>
+        </div>
+        <div id="dash-recent-investigations" class="divide-y divide-white/[0.07]"></div>
+      </div>
+
+      <div class="lg:col-span-3 surface-panel overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
+          <h2 class="type-card-title">Memory activity</h2>
+          <a href="../memory-center/HindsightMemoryCenter.html" class="text-[14px] text-[#75DFF2] hover:underline">Memory</a>
+        </div>
+        <div id="dash-memory-timeline" class="divide-y divide-white/[0.07]"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dashboard Metric Drilldown Modal (Morphs from clicked KPI card) -->
+  <div id="metric-drilldown-modal" hidden class="glass-backdrop fixed inset-0 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-overlay rounded-2xl max-w-2xl w-full p-6 flex flex-col gap-5 max-h-[88vh] overflow-y-auto" data-modal-dialog>
+      <header class="flex items-start justify-between border-b border-white/[0.1] pb-3.5" data-morph-child>
+        <div>
+          <span id="metric-modal-kicker" class="type-meta uppercase tracking-wider font-mono text-[#75DFF2]">Metric Drilldown</span>
+          <h2 id="metric-modal-title" class="type-section-title mt-0.5">—</h2>
+        </div>
+        <button type="button" id="close-metric-modal-btn" class="btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Close">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </header>
+      <div id="metric-modal-body" class="flex flex-col gap-4" data-morph-child></div>
+      <footer class="flex items-center justify-between pt-3 border-t border-white/[0.1]" data-morph-child>
+        <a href="../analytics/AnalyticsInsights.html" class="text-[14px] text-[#82AFFF] hover:underline">Open full analytics →</a>
+        <button type="button" id="done-metric-modal-btn" class="btn-secondary px-4 py-2">Close</button>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="/static/motion-system.js"></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

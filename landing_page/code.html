@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>resolve.iq AI — Think Faster. Resolve Smarter.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { canvas: '#101522', surface: '#151C2C', 'ink-main': '#F7F8FC', 'ink-secondary': '#BBC5D6' },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Geist"', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/liquid-glass.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans text-ink-main antialiased">
+  <header class="sticky top-3 z-40 px-4 sm:px-6 pt-3">
+    <div class="glass-nav max-w-6xl mx-auto rounded-2xl px-4 sm:px-5 h-14 flex items-center justify-between gap-4">
+      <a href="/landing/LandingPage.html" class="flex items-center gap-2.5 shrink-0">
+        <span class="w-8 h-8 rounded-xl bg-white/[0.08] border border-white/15 flex items-center justify-center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" stroke="#82AFFF" stroke-width="1.6"/>
+            <path d="M8.5 12.2L11 14.7L15.8 9.6" stroke="#F7F8FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="font-semibold text-[15px] tracking-tight text-[#F7F8FC]">resolve.iq <span class="text-[#82AFFF]">AI</span></span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-1" aria-label="Landing Navigation">
+        <a href="#workflow" class="nav-pill px-3.5 py-1.5">How it works</a>
+        <a href="#hindsight" class="nav-pill px-3.5 py-1.5">Memory</a>
+        <a href="../login/LoginDemoAccess.html" class="nav-pill px-3.5 py-1.5">Demo access</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <a href="../login/LoginDemoAccess.html" class="btn-secondary hidden sm:inline-flex items-center px-4 py-2">Sign in</a>
+        <a href="../dashboard/MainDashboard.html" class="btn-primary inline-flex items-center gap-2 px-4 py-2">
+          <span>Open workspace</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-14 pb-20" data-motion-page>
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center pb-16 border-b border-white/[0.1]">
+      <div class="lg:col-span-6 flex flex-col gap-5">
+        <p class="text-[14px] font-medium text-[#75DFF2]">Think Faster. Resolve Smarter.</p>
+        <h1 class="text-4xl sm:text-[46px] font-semibold tracking-[-0.025em] leading-[1.1] text-[#F7F8FC] max-w-xl">
+          Incident response that remembers every fix.
+        </h1>
+        <p class="type-body max-w-lg">
+          resolve.iq AI combines Groq reasoning with persistent Hindsight memory to diagnose outages, surface past root causes, and retain verified resolutions.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <a href="../dashboard/MainDashboard.html" class="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-[15px]">
+            <span>Launch command center</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
+          <a href="../investigate-new/NewIncidentInvestigation.html" class="btn-secondary inline-flex items-center gap-2 px-4 py-2.5 text-[15px]">
+            <i data-lucide="plus" class="w-4 h-4 text-[#82AFFF]"></i>
+            <span>Create incident</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-3 gap-6 pt-6 mt-2 border-t border-white/[0.1]">
+          <div>
+            <p id="landing-memories" class="text-3xl font-semibold text-[#F7F8FC] tabular-nums">—</p>
+            <p class="type-support mt-0.5">Stored memories</p>
+          </div>
+          <div>
+            <p id="landing-mttr" class="text-3xl font-semibold text-[#F7F8FC] tabular-nums">—</p>
+            <p class="type-support mt-0.5">Avg. resolution</p>
+          </div>
+          <div>
+            <p id="landing-recall" class="text-3xl font-semibold text-[#F7F8FC] tabular-nums">—</p>
+            <p class="type-support mt-0.5">Recall match rate</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6">
+        <div class="glass-overlay rounded-2xl p-6 flex flex-col gap-4">
+          <div class="flex items-center justify-between border-b border-white/[0.1] pb-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#8DE2C1]"></span>
+              <span class="type-label">Investigation Preview</span>
+            </div>
+            <span class="type-meta font-mono">Hindsight connected</span>
+          </div>
+
+          <div class="surface-panel p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[13px] text-[#82AFFF]">INC-2026-001</span>
+              <span class="status-pill status-critical">Critical</span>
+            </div>
+            <p class="type-card-title">Database Connection Timeout</p>
+            <p class="type-meta font-mono">PgBouncer cl_active=100, cl_waiting=47 • Production</p>
+          </div>
+
+          <div class="surface-panel p-4 flex flex-col gap-2 border-l-2 border-l-[#75DFF2]">
+            <div class="flex items-center justify-between">
+              <span class="text-[13px] font-medium text-[#75DFF2]">Memory Recalled · INC-2025-842</span>
+              <span class="status-pill status-resolved">Fix verified</span>
+            </div>
+            <p class="type-support text-[#F7F8FC]">Raised PgBouncer max_client_conn to 500 and terminated idle transactions.</p>
+          </div>
+
+          <div class="flex items-center justify-between type-meta pt-1 px-1">
+            <span>Detected</span>
+            <span class="text-white/25">→</span>
+            <span class="text-[#75DFF2]">Memory recalled</span>
+            <span class="text-white/25">→</span>
+            <span class="text-[#8DE2C1]">Resolved &amp; retained</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow" class="py-16 border-b border-white/[0.1]">
+      <div class="mb-8">
+        <h2 class="type-section-title">Continuous learning loop</h2>
+        <p class="type-body mt-1 max-w-xl">Each resolved incident feeds Hindsight so repeated failures are diagnosed immediately.</p>
+      </div>
+
+      <div class="surface-panel grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-white/[0.08]">
+        <div class="p-6 flex flex-col gap-2">
+          <span class="type-meta font-mono">1. Ingest</span>
+          <h3 class="type-card-title">Log triage</h3>
+          <p class="type-support">Extracts symptoms and affected services from stack traces.</p>
+        </div>
+        <div class="p-6 flex flex-col gap-2">
+          <span class="type-meta font-mono text-[#75DFF2]">2. Recall</span>
+          <h3 class="type-card-title">Memory search</h3>
+          <p class="type-support">Queries Hindsight for matching outages and past root causes.</p>
+        </div>
+        <div class="p-6 flex flex-col gap-2">
+          <span class="type-meta font-mono text-[#B6A2FF]">3. Guide</span>
+          <h3 class="type-card-title">Safe resolution</h3>
+          <p class="type-support">Generates prioritized steps with approval flags on risky commands.</p>
+        </div>
+        <div class="p-6 flex flex-col gap-2">
+          <span class="type-meta font-mono text-[#8DE2C1]">4. Retain</span>
+          <h3 class="type-card-title">Store outcome</h3>
+          <p class="type-support">Saves engineer feedback and lessons learned for future incidents.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="hindsight" class="pt-16 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="surface-panel p-6 flex flex-col gap-3">
+        <h3 class="type-card-title">Without memory</h3>
+        <ul class="flex flex-col gap-2.5 type-support">
+          <li class="flex items-center gap-2"><i data-lucide="minus" class="w-4 h-4"></i> Generic diagnosis from scratch each outage</li>
+          <li class="flex items-center gap-2"><i data-lucide="minus" class="w-4 h-4"></i> No awareness of past fixes or failed mitigations</li>
+          <li class="flex items-center gap-2"><i data-lucide="minus" class="w-4 h-4"></i> Repeated manual investigation under pressure</li>
+        </ul>
+      </div>
+
+      <div class="surface-elevated p-6 flex flex-col gap-3 border-[#75DFF2]/30">
+        <h3 class="type-card-title">With resolve.iq AI</h3>
+        <ul class="flex flex-col gap-2.5 type-support text-[#F7F8FC]">
+          <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-[#75DFF2]"></i> Recalls matching historical incidents immediately</li>
+          <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-[#75DFF2]"></i> Recommends proven fixes and warns on failed attempts</li>
+          <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-[#75DFF2]"></i> Learns continuously from engineer feedback</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-white/[0.1] py-7">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 type-support">
+      <p><strong class="text-[#F7F8FC] font-medium">resolve.iq AI</strong> — Think Faster. Resolve Smarter.</p>
+      <div class="flex items-center gap-5">
+        <a href="../dashboard/MainDashboard.html" class="hover:text-[#F7F8FC] transition-colors">Dashboard</a>
+        <a href="../memory-center/HindsightMemoryCenter.html" class="hover:text-[#F7F8FC] transition-colors">Memory</a>
+        <a href="/docs" class="hover:text-[#F7F8FC] transition-colors">API Docs</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/static/motion-system.js"></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

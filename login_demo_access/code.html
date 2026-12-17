@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — resolve.iq AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { canvas: '#101522', surface: '#151C2C', 'ink-main': '#F7F8FC', 'ink-secondary': '#BBC5D6' },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Geist"', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/liquid-glass.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans text-ink-main antialiased min-h-screen flex items-center justify-center p-4 sm:p-6">
+  <main class="w-full max-w-md flex flex-col gap-6" data-motion-page>
+    <div class="flex flex-col items-center text-center gap-2">
+      <a href="../landing/LandingPage.html" class="flex items-center gap-2.5">
+        <span class="w-10 h-10 rounded-xl bg-white/[0.08] border border-white/15 flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="8.5" stroke="#82AFFF" stroke-width="1.6"/>
+            <path d="M8.5 12.2L11 14.7L15.8 9.6" stroke="#F7F8FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="text-2xl font-semibold tracking-tight text-[#F7F8FC]">resolve.iq <span class="text-[#82AFFF]">AI</span></span>
+      </a>
+      <p class="type-support">Think Faster. Resolve Smarter.</p>
+    </div>
+
+    <section class="glass-overlay rounded-2xl p-7 flex flex-col gap-5">
+      <header>
+        <h1 class="type-section-title">Sign in to workspace</h1>
+        <p class="type-support mt-1">Use your engineering credentials or instant demo access.</p>
+      </header>
+
+      <form id="login-form" class="flex flex-col gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="type-label text-[#BBC5D6]">Work email</span>
+          <input type="email" value="arjun.mehta@resolveiq.ai" required class="apple-input w-full px-3.5 py-2.5">
+        </label>
+
+        <label class="flex flex-col gap-1.5">
+          <span class="type-label text-[#BBC5D6]">Password</span>
+          <input type="password" value="••••••••••••" required class="apple-input w-full px-3.5 py-2.5">
+        </label>
+
+        <button type="submit" class="btn-primary w-full py-2.5 text-[15px] mt-1">Sign in</button>
+      </form>
+
+      <div class="relative flex items-center">
+        <div class="flex-grow border-t border-white/[0.1]"></div>
+        <span class="mx-3 type-meta">or</span>
+        <div class="flex-grow border-t border-white/[0.1]"></div>
+      </div>
+
+      <div class="flex flex-col gap-2.5">
+        <a id="demo-access-btn" href="../dashboard/MainDashboard.html" class="btn-secondary w-full inline-flex items-center justify-center gap-2 py-2.5">
+          <i data-lucide="arrow-up-right" class="w-4 h-4 text-[#82AFFF]"></i>
+          <span>One-Click Demo Access</span>
+        </a>
+        <a href="../memory-center/HindsightMemoryCenter.html" class="btn-secondary w-full inline-flex items-center justify-center gap-2 py-2.5 text-[#BBC5D6]">
+          <span>Open Hindsight Memory Center</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="text-center">
+      <a href="../landing/LandingPage.html" class="type-support hover:text-[#F7F8FC] transition-colors">← Back to home</a>
+    </div>
+  </main>
+
+  <script type="module" src="/static/motion-system.js"></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

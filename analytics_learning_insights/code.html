@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics — resolve.iq AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: { canvas: '#101522', surface: '#151C2C', 'ink-main': '#F7F8FC', 'ink-secondary': '#BBC5D6' },
+          fontFamily: {
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Geist"', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/liquid-glass.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="font-sans text-ink-main antialiased">
+  <header class="sticky top-3 z-40 px-3 sm:px-6 pt-3">
+    <div class="glass-nav max-w-[1380px] mx-auto rounded-2xl px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" id="mobile-nav-toggle" class="lg:hidden btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+        <a href="../landing/LandingPage.html" class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-white/[0.08] border border-white/15 flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" stroke="#82AFFF" stroke-width="1.6"/>
+              <path d="M8.5 12.2L11 14.7L15.8 9.6" stroke="#F7F8FC" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="font-semibold text-[15px] tracking-tight text-[#F7F8FC] hidden sm:inline">resolve.iq <span class="text-[#82AFFF]">AI</span></span>
+        </a>
+      </div>
+
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Main Navigation">
+        <a href="../dashboard/MainDashboard.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Dashboard</span>
+        </a>
+        <a href="../incidents/IncidentManagement.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="alert-circle" class="w-4 h-4"></i><span>Incidents</span>
+        </a>
+        <a href="../investigation-workspace/AIInvestigationWorkspace.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="search-check" class="w-4 h-4"></i><span>Investigations</span>
+        </a>
+        <a href="../memory-center/HindsightMemoryCenter.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="database" class="w-4 h-4"></i><span>Memory</span>
+        </a>
+        <a href="../analytics/AnalyticsInsights.html" class="nav-pill is-active px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="bar-chart-2" class="w-4 h-4"></i><span>Analytics</span>
+        </a>
+        <a href="/ai-assistant" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4"></i><span>AI Assistant</span>
+        </a>
+        <a href="../settings/Settings.html" class="nav-pill px-3 py-1.5 inline-flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>Settings</span>
+        </a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" id="global-search-trigger" class="btn-secondary h-9 px-3 inline-flex items-center gap-2 text-[#BBC5D6]" aria-label="Search">
+          <i data-lucide="search" class="w-4 h-4"></i>
+          <span class="hidden md:inline text-[13.5px]">Search</span>
+          <kbd class="hidden xl:inline font-mono text-[11px] text-[#929FB4] px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10">⌘K</kbd>
+        </button>
+        <select aria-label="Environment" class="apple-input px-3 py-1.5 text-[13.5px] hidden sm:block">
+          <option>Production</option>
+          <option>Staging</option>
+          <option>Development</option>
+        </select>
+        <button type="button" id="notif-btn" class="relative btn-secondary w-9 h-9 inline-flex items-center justify-center" aria-label="Notifications">
+          <i data-lucide="bell" class="w-4 h-4 text-[#BBC5D6]"></i>
+          <span id="notif-count" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#FF6B7D] text-white font-mono text-[10px] flex items-center justify-center">0</span>
+        </button>
+        <div class="relative">
+          <button type="button" id="profile-menu-btn" class="btn-secondary h-9 pl-1.5 pr-2.5 inline-flex items-center gap-2" aria-label="User profile">
+            <span class="w-6 h-6 rounded-full bg-[#82AFFF] text-[#0B101B] font-semibold text-[11px] flex items-center justify-center">AM</span>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-[#BBC5D6]"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1380px] mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6" data-motion-page>
+    <div>
+      <h1 class="type-page-title">Analytics</h1>
+      <p class="type-body mt-1">Operational reliability, root-cause frequency, and AI resolution trends.</p>
+    </div>
+
+    <section class="surface-panel grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.08]" id="analytics-kpis">
+      <div class="p-5" data-motion-stagger>
+        <p class="type-support">Incidents learned</p>
+        <p id="an-learned" class="text-3xl font-semibold text-[#F7F8FC] tabular-nums mt-1">—</p>
+      </div>
+      <div class="p-5" data-motion-stagger>
+        <p class="type-support">Successful fixes</p>
+        <p id="an-success" class="text-3xl font-semibold text-[#8DE2C1] tabular-nums mt-1">—</p>
+      </div>
+      <div class="p-5" data-motion-stagger>
+        <p class="type-support">Historical recalls</p>
+        <p id="an-recalls" class="text-3xl font-semibold text-[#75DFF2] tabular-nums mt-1">—</p>
+      </div>
+      <div class="p-5" data-motion-stagger>
+        <p class="type-support">Resolution effectiveness</p>
+        <p id="an-effect" class="text-3xl font-semibold text-[#B6A2FF] tabular-nums mt-1">—</p>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="surface-panel p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="type-card-title">Resolution time trend</h2>
+            <p class="type-support">Minutes to resolution per incident</p>
+          </div>
+          <span id="an-avg-mttr" class="font-mono text-[13px] text-[#82AFFF]">Avg: —</span>
+        </div>
+        <svg id="analytics-mttr-svg" viewBox="0 0 520 170" class="w-full h-44" role="img" aria-label="MTTR trend">
+          <defs>
+            <linearGradient id="anGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#82AFFF" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="#82AFFF" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" y1="42" x2="520" y2="42" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+          <line x1="0" y1="84" x2="520" y2="84" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+          <line x1="0" y1="126" x2="520" y2="126" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 4"/>
+          <path id="an-mttr-area" fill="url(#anGrad)" d=""></path>
+          <polyline id="an-mttr-line" fill="none" stroke="#82AFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points=""></polyline>
+        </svg>
+      </section>
+
+      <section class="surface-panel p-6 flex flex-col gap-4">
+        <div>
+          <h2 class="type-card-title">Severity distribution</h2>
+          <p class="type-support">Incident breakdown by severity</p>
+        </div>
+        <div id="an-severity-bars" class="flex flex-col gap-4 my-auto"></div>
+      </section>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="surface-panel p-6 flex flex-col gap-4">
+        <h2 class="type-card-title">Service-wise root causes</h2>
+        <div id="an-root-causes" class="flex flex-col gap-4"></div>
+      </section>
+
+      <section class="surface-panel p-6 flex flex-col gap-4">
+        <h2 class="type-card-title">Investigation &amp; resolution summary</h2>
+        <div id="an-perf-grid" class="grid grid-cols-2 gap-3.5"></div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/static/motion-system.js"></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
