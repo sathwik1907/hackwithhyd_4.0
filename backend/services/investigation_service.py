@@ -45,10 +45,9 @@ def run_investigation_pipeline(
     reflect_summary = ""
 
     if use_hindsight:
-        search_query = (
-            triage.get("hindsight_search_query")
-            or f"{inc.service} {inc.title} {(inc.error_logs or '')[:250]}"
-        )
+        triage_q = (triage.get("hindsight_search_query") or "").strip()
+        base_q = f"{inc.service} {inc.title} {(inc.error_logs or '')[:200]}".strip()
+        search_query = f"{base_q} {triage_q}".strip() if triage_q else base_q
         recall_resp = hindsight_service.recall_memories(
             db=db,
             query=search_query,
@@ -76,7 +75,7 @@ def run_investigation_pipeline(
             )
             reflect_summary = reflect_resp.get("text", "")
 
-    # STEP 4 & 5: Context-aware reasoning & structured resolution plan via Groq
+    # STEP 4 & 5: Context-aware reasoning & structured resolution plan via Groq / Ollama
     diagnosis = ai_service.context_aware_diagnosis(
         incident=inc_dict,
         triage=triage,
@@ -85,13 +84,72 @@ def run_investigation_pipeline(
         additional_context=additional_context,
     )
 
+    # Guarantee real recalled historical/database matches are preserved cleanly even if LLM omits them or outputs UUIDs
+    recalled_by_id = {
+        m.get("incident_id"): m
+        for m in recalled_memories
+        if m.get("incident_id") and m.get("incident_id") != inc.id
+    }
+    raw_matches = diagnosis.get("historical_matches") or []
+    merged_matches = []
+    used_ids = set()
+    for hm in raw_matches:
+        if not isinstance(hm, dict):
+            continue
+        hm_id = (hm.get("incident_id") or "").strip()
+        if hm_id in recalled_by_id and hm_id not in used_ids:
+            src = recalled_by_id[hm_id]
+            used_ids.add(hm_id)
+            merged_matches.append({
+                "incident_id": hm_id,
+                "title": hm.get("title") or src.get("title") or "Historical Incident",
+                "root_cause": hm.get("root_cause") or src.get("root_cause") or "",
+                "resolution": hm.get("resolution") or src.get("resolution") or "",
+                "outcome": hm.get("outcome") or src.get("outcome") or "Recorded",
+                "relevance_note": hm.get("relevance_note") or "Matched via Hindsight memory and historical incident records.",
+            })
+    for m in recalled_memories:
+        m_id = m.get("incident_id")
+        if not m_id or m_id == inc.id or m_id in used_ids:
+            continue
+        if len(merged_matches) >= 5:
+            break
+        used_ids.add(m_id)
+        merged_matches.append({
+            "incident_id": m_id,
+            "title": m.get("title") or "Historical Incident",
+            "root_cause": m.get("root_cause") or "",
+            "resolution": m.get("resolution") or "",
+            "outcome": m.get("outcome") or "Recorded",
+            "relevance_note": (
+                "Matched from SQLite incident database."
+                if m.get("source") == "sqlite_database"
+                else "Recalled from Hindsight persistent memory bank."
+            ),
+        })
+    diagnosis["historical_matches"] = merged_matches
+
+    if not diagnosis.get("prior_successful_resolutions") and recalled_memories:
+        diagnosis["prior_successful_resolutions"] = [
+            f"{m.get('incident_id')}: {m.get('resolution')}"
+            for m in recalled_memories
+            if (m.get("outcome") or "").lower() == "succeeded" and m.get("resolution")
+        ][:3]
+    if not diagnosis.get("prior_unsuccessful_resolutions") and recalled_memories:
+        diagnosis["prior_unsuccessful_resolutions"] = [
+            f"{m.get('incident_id')}: {m.get('resolution')}"
+            for m in recalled_memories
+            if (m.get("outcome") or "").lower() == "failed" and m.get("resolution")
+        ][:3]
+
     # Assemble 6 chronological stages matching UI
+    has_matches = bool(recalled_memories or merged_matches)
     stages = [
         {
             "step": 1,
             "label": "1. Analyzing incoming logs",
             "status": "completed",
-            "detail": f"Extracted {len(triage.get('symptoms', []))} symptom(s) via Groq triage.",
+            "detail": f"Extracted {len(triage.get('symptoms', []))} symptom(s) via AI triage.",
         },
         {
             "step": 2,
@@ -102,11 +160,11 @@ def run_investigation_pipeline(
         {
             "step": 3,
             "label": "3. Searching Hindsight memory",
-            "status": "completed" if use_hindsight and recall_meta["source"] == "hindsight" else "warning",
+            "status": "completed" if use_hindsight and has_matches else "warning",
             "detail": (
                 f"Recalled {len(recalled_memories)} historical memory item(s) ({recall_meta['latency_ms']}ms)."
-                if use_hindsight and not recall_meta["error"]
-                else f"Hindsight recall: {recall_meta.get('error') or 'skipped'}"
+                if use_hindsight and has_matches
+                else f"Hindsight recall: {recall_meta.get('error') or 'no prior matches'}"
             ),
         },
         {
@@ -114,8 +172,8 @@ def run_investigation_pipeline(
             "label": "4. Comparing historical incidents",
             "status": "completed",
             "detail": (
-                f"Matched {len(diagnosis.get('historical_matches', []))} historical incident(s)."
-                if recalled_memories
+                f"Matched {len(merged_matches)} historical incident(s)."
+                if merged_matches
                 else "No prior matches in memory bank yet."
             ),
         },

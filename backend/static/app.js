@@ -719,12 +719,13 @@
             return `<div class="flex ${isUser ? "justify-end" : "justify-start"}">
               <div class="${
                 isUser
-                  ? "max-w-[78%] rounded-2xl rounded-br-md px-4 py-3 bg-[#82AFFF] text-[#0B101B] font-medium text-[14.5px] leading-relaxed whitespace-pre-wrap"
-                  : "max-w-[88%] rounded-2xl rounded-bl-md px-4 py-3.5 bg-white/[0.055] border border-white/[0.11] text-[#F7F8FC] text-[14.5px] leading-relaxed"
-              }">
-                <div>${isUser ? esc(m.content) : renderMarkdown(m.content)}</div>
-                ${refs}
-              </div>
+                  ? "w-fit max-w-[76%] rounded-2xl rounded-br-md px-4 py-2.5 bg-[#82AFFF]/[0.16] backdrop-blur-md border border-[#82AFFF]/35 text-[#F7F8FC] text-[14.5px] leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(0,0,0,0.28)]"
+                  : "w-fit max-w-[88%] rounded-2xl rounded-bl-md px-4 py-3.5 bg-white/[0.06] backdrop-blur-md border border-white/[0.12] text-[#F7F8FC] text-[14.5px] leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.24)]"
+              }">${
+              isUser
+                ? `<div class="whitespace-pre-wrap break-words">${esc(m.content)}</div>`
+                : `<div>${renderMarkdown(m.content)}</div>`
+            }${refs}</div>
             </div>`;
           })
           .join("") +
@@ -923,12 +924,13 @@
             return `<div class="flex ${isUser ? "justify-end" : "justify-start"}">
               <div class="${
                 isUser
-                  ? "max-w-[76%] rounded-2xl rounded-br-md px-4 py-3 bg-[#82AFFF] text-[#0B101B] font-medium text-[15px] leading-relaxed whitespace-pre-wrap"
-                  : "max-w-[90%] rounded-2xl rounded-bl-md px-5 py-4 bg-white/[0.05] border border-white/[0.1] text-[#F7F8FC] text-[15px] leading-relaxed"
-              }">
-                <div>${isUser ? esc(m.content) : renderMarkdown(m.content)}</div>
-                ${refs}
-              </div>
+                  ? "w-fit max-w-[76%] rounded-2xl rounded-br-md px-4 py-2.5 bg-[#82AFFF]/[0.16] backdrop-blur-md border border-[#82AFFF]/35 text-[#F7F8FC] text-[15px] leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_8px_24px_rgba(0,0,0,0.28)]"
+                  : "w-fit max-w-[90%] rounded-2xl rounded-bl-md px-5 py-3.5 bg-white/[0.06] backdrop-blur-md border border-white/[0.12] text-[#F7F8FC] text-[15px] leading-relaxed shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_24px_rgba(0,0,0,0.24)]"
+              }">${
+              isUser
+                ? `<div class="whitespace-pre-wrap break-words">${esc(m.content)}</div>`
+                : `<div>${renderMarkdown(m.content)}</div>`
+            }${refs}</div>
             </div>`;
           })
           .join("") +

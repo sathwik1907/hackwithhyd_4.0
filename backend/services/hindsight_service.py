@@ -1,4 +1,5 @@
 import json
+import re
 import time
 import logging
 from typing import Any, Dict, List, Optional
@@ -6,7 +7,7 @@ from hindsight_client import Hindsight
 from sqlalchemy.orm import Session
 
 from backend.config import get_settings
-from backend.models import MemoryOperation
+from backend.models import Incident, Investigation, MemoryOperation, Resolution
 
 logger = logging.getLogger(__name__)
 
@@ -300,6 +301,129 @@ class HindsightService:
             "mentioned_at": str(getattr(item, "mentioned_at", "") or ""),
         }
 
+    @staticmethod
+    def _tokenize(text: str) -> set:
+        stop = {
+            "the", "and", "for", "with", "from", "that", "this", "into", "when",
+            "after", "before", "incident", "production", "staging", "development",
+            "resolved", "investigating", "critical", "high", "medium", "low",
+        }
+        return {t for t in re.findall(r"[a-z0-9]{3,}", (text or "").lower()) if t not in stop}
+
+    def _find_similar_db_incidents(
+        self,
+        db: Session,
+        query: str,
+        incident_id: Optional[str] = None,
+        service: Optional[str] = None,
+        limit: int = 5,
+    ) -> List[Dict[str, Any]]:
+        """Find similar previously recorded incidents in SQLite (resolutions, memory logs, or investigations)."""
+        q_tokens = self._tokenize(f"{service or ''} {query or ''}")
+        svc_tokens = self._tokenize(service or "")
+        rows = db.query(Incident).order_by(Incident.created_at.desc()).limit(100).all()
+
+        scored = []
+        for cand in rows:
+            if incident_id and cand.id == incident_id:
+                continue
+
+            latest_res = (
+                db.query(Resolution)
+                .filter(Resolution.incident_id == cand.id)
+                .order_by(Resolution.created_at.desc(), Resolution.id.desc())
+                .first()
+            )
+            latest_inv = (
+                db.query(Investigation)
+                .filter(Investigation.incident_id == cand.id)
+                .order_by(Investigation.created_at.desc(), Investigation.id.desc())
+                .first()
+            )
+            mem_op = (
+                db.query(MemoryOperation)
+                .filter(MemoryOperation.incident_id == cand.id, MemoryOperation.operation_type == "retain")
+                .order_by(MemoryOperation.created_at.desc())
+                .first()
+            )
+
+            # Skip brand-new unanalyzed incidents with zero findings or resolutions
+            if not latest_res and not latest_inv and not mem_op:
+                continue
+
+            root_cause = (
+                (latest_res.actual_root_cause if latest_res else "")
+                or (mem_op.root_cause if mem_op else "")
+                or (latest_inv.primary_root_cause if latest_inv else "")
+                or cand.description
+            )
+            resolution_text = (
+                (latest_res.actual_resolution if latest_res else "")
+                or (mem_op.resolution if mem_op else "")
+                or (latest_inv.immediate_mitigation if latest_inv else "")
+                or "Investigation recorded in database."
+            )
+            outcome = (
+                ("Succeeded" if latest_res.success else "Failed")
+                if latest_res
+                else (mem_op.outcome if mem_op and mem_op.outcome else cand.status)
+            )
+
+            cand_svc = (cand.service or "").lower()
+            cand_svc_tokens = self._tokenize(cand.service or "")
+            cand_tokens = self._tokenize(
+                f"{cand.service} {cand.category} {cand.title} {cand.description} "
+                f"{(cand.error_logs or '')[:600]} {root_cause} {resolution_text}"
+            )
+
+            score = 0.0
+            svc_match = False
+            if service and cand_svc:
+                s_low = service.lower().strip()
+                if s_low == cand_svc or s_low in cand_svc or cand_svc in s_low:
+                    score += 4.5
+                    svc_match = True
+                elif svc_tokens and cand_svc_tokens and (svc_tokens & cand_svc_tokens):
+                    score += 3.5
+                    svc_match = True
+                else:
+                    # Partial root stem overlap e.g. postgres vs postgresql
+                    for st in svc_tokens:
+                        for ct in cand_svc_tokens:
+                            if len(st) >= 4 and (st in ct or ct in st):
+                                score += 3.0
+                                svc_match = True
+                                break
+
+            overlap = q_tokens & cand_tokens
+            score += len(overlap) * 1.4
+            if latest_res:
+                score += 0.6
+
+            if svc_match or len(overlap) >= 2:
+                scored.append((
+                    score,
+                    {
+                        "id": f"db-{cand.id}",
+                        "incident_id": cand.id,
+                        "title": cand.title,
+                        "service": cand.service,
+                        "root_cause": root_cause[:300],
+                        "resolution": resolution_text[:350],
+                        "outcome": outcome,
+                        "text": f"{cand.title} — Root cause: {root_cause}. Resolution: {resolution_text}",
+                        "context": f"Recorded in SQLite database ({cand.environment})",
+                        "tags": [f"service:{cand_svc.replace(' ', '-')}", f"outcome:{outcome.lower()}"],
+                        "score": round(min(0.99, score / 10.0), 3),
+                        "is_synthetic": cand.is_synthetic,
+                        "mentioned_at": str(cand.created_at or ""),
+                        "source": "sqlite_database",
+                    },
+                ))
+
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return [item for _, item in scored[:limit]]
+
     def recall_memories(
         self,
         db: Session,
@@ -315,6 +439,7 @@ class HindsightService:
 
         if not settings.has_hindsight_key:
             err = "HINDSIGHT_API_KEY is not configured."
+            db_matches = self._find_similar_db_incidents(db, query=query, incident_id=incident_id, service=service)
             if record_operation:
                 db.add(
                     MemoryOperation(
@@ -323,16 +448,16 @@ class HindsightService:
                         incident_id=incident_id,
                         service=service,
                         query_or_summary=query[:400],
-                        outcome="Unavailable",
-                        results_count=0,
-                        success=False,
-                        source="hindsight",
-                        latency_ms=0,
+                        outcome="Database Fallback" if db_matches else "Unavailable",
+                        results_count=len(db_matches),
+                        success=bool(db_matches),
+                        source="database_fallback",
+                        latency_ms=int((time.monotonic() - start) * 1000),
                         error_message=err,
                     )
                 )
                 db.commit()
-            return {"results": [], "source": "unavailable", "latency_ms": 0, "error": err}
+            return {"results": db_matches, "source": "database_fallback" if db_matches else "unavailable", "latency_ms": 0, "error": err}
 
         client = self._get_client()
         try:
@@ -360,12 +485,22 @@ class HindsightService:
                         continue
                     seen_ids.add(inc_key)
                     deduped.append(p)
+
+            # Supplement with matching incidents already recorded in SQLite DB
+            # (covers brand-new incidents before Hindsight finishes indexing or exact service matches)
+            db_matches = self._find_similar_db_incidents(db, query=query, incident_id=incident_id, service=service, limit=6)
+            for db_item in db_matches:
+                db_inc_id = db_item.get("incident_id")
+                if db_inc_id and db_inc_id not in seen_ids:
+                    seen_ids.add(db_inc_id)
+                    deduped.append(db_item)
+
             # Only append unattributed fragments if fewer than 3 incident-tagged matches exist
             if len(deduped) < 3:
                 for p in parsed:
                     if p.get("incident_id") == "HINDSIGHT-MEM" and len(deduped) < 5:
                         deduped.append(p)
-            parsed = deduped
+            parsed = deduped[:8]
 
             if record_operation:
                 db.add(
@@ -395,6 +530,7 @@ class HindsightService:
             latency_ms = int((time.monotonic() - start) * 1000)
             err = str(exc)[:400]
             logger.error("Hindsight recall failed: %s", err)
+            db_matches = self._find_similar_db_incidents(db, query=query, incident_id=incident_id, service=service, limit=6)
             if record_operation:
                 db.add(
                     MemoryOperation(
@@ -403,16 +539,21 @@ class HindsightService:
                         incident_id=incident_id,
                         service=service,
                         query_or_summary=query[:400],
-                        outcome="Error",
-                        results_count=0,
-                        success=False,
-                        source="hindsight",
+                        outcome="Database Fallback" if db_matches else "Error",
+                        results_count=len(db_matches),
+                        success=bool(db_matches),
+                        source="database_fallback" if db_matches else "error",
                         latency_ms=latency_ms,
                         error_message=err,
                     )
                 )
                 db.commit()
-            return {"results": [], "source": "error", "latency_ms": latency_ms, "error": err}
+            return {
+                "results": db_matches,
+                "source": "database_fallback" if db_matches else "error",
+                "latency_ms": latency_ms,
+                "error": err,
+            }
         finally:
             try:
                 client.close()

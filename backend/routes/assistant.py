@@ -234,8 +234,8 @@ def assistant_chat(payload: AssistantChatRequest, db: Session = Depends(get_db))
         reply_text = data.get("reply") or "I analyzed the current incidents and Hindsight memories."
         refs = data.get("referenced_incidents", [])
         followups = data.get("suggested_followups", [])
-        model_used = settings.groq_model
-        source = "groq+hindsight"
+        model_used = ai_service.last_used_model or settings.groq_model
+        source = "ollama+hindsight" if model_used.startswith("ollama/") else "groq+hindsight"
     except Exception as exc:
         top_mem = recalled[0] if recalled else None
         reply_text = (

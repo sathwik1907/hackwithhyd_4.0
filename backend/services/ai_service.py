@@ -4,7 +4,7 @@ import time
 import logging
 from typing import Any, Dict, List, Optional
 import httpx
-from groq import Groq, PermissionDeniedError
+from groq import BadRequestError, Groq, PermissionDeniedError, RateLimitError
 
 from backend.config import get_settings
 
@@ -15,24 +15,15 @@ class AIService:
     def __init__(self):
         self._last_health: Optional[Dict[str, Any]] = None
         self._last_health_ts: float = 0.0
+        self.last_used_model: Optional[str] = None
 
     def _make_http_client(self, timeout: float = 45.0) -> httpx.Client:
         # Force IPv4 transport to avoid IPv6 edge rejections
-        transport = httpx.HTTPTransport(local_address="0.0.0.0", retries=2)
+        transport = httpx.HTTPTransport(local_address="0.0.0.0", retries=1)
         return httpx.Client(
             transport=transport,
             headers={"User-Agent": "resolve-iq-backend/2.0", "Accept": "application/json"},
             timeout=timeout,
-        )
-
-    def _get_client(self) -> Optional[Groq]:
-        settings = get_settings()
-        if not settings.has_groq_key:
-            return None
-        return Groq(
-            api_key=settings.groq_api_key,
-            http_client=self._make_http_client(timeout=45.0),
-            max_retries=2,
         )
 
     def check_connection(self, force: bool = False) -> Dict[str, Any]:
@@ -45,13 +36,13 @@ class AIService:
                 "error": "GROQ_API_KEY is missing in .env / environment variables.",
             }
         now = time.monotonic()
-        if not force and self._last_health and self._last_health.get("connected") and (now - self._last_health_ts) < 25.0:
+        if not force and self._last_health and self._last_health.get("connected") and (now - self._last_health_ts) < 45.0:
             return self._last_health
 
         last_status = None
         last_detail = ""
         try:
-            for attempt in range(4):
+            for attempt in range(3):
                 with self._make_http_client(timeout=10.0) as client:
                     r = client.get(
                         "https://api.groq.com/openai/v1/models",
@@ -73,22 +64,26 @@ class AIService:
                 last_detail = r.text[:160]
                 if r.status_code != 403:
                     break
-                time.sleep(0.25 * (attempt + 1))
+                time.sleep(0.15)
 
-            friendly_err = (
-                "Groq API returned HTTP 403 (network/edge access denied for current IP or POP; verify VPN/network or account access)."
-                if last_status == 403
-                else f"Groq API returned HTTP {last_status}: {last_detail}"
+            ollama_model = self._detect_ollama_model()
+            fallback_note = (
+                f" Local Ollama ({ollama_model}) is running and answering requests as fallback."
+                if ollama_model
+                else ""
             )
-            res = {
+            friendly_err = (
+                f"Groq API returned HTTP 403 (network/edge access denied by Groq Cloudflare firewall for your current IP/ISP).{fallback_note}"
+                if last_status == 403
+                else f"Groq API returned HTTP {last_status}: {last_detail}{fallback_note}"
+            )
+            return {
                 "connected": False,
                 "configured": True,
                 "model": settings.groq_model,
+                "local_fallback": f"ollama/{ollama_model}" if ollama_model else None,
                 "error": friendly_err,
             }
-            self._last_health = res
-            self._last_health_ts = time.monotonic()
-            return res
         except Exception as exc:
             return {
                 "connected": False,
@@ -96,6 +91,26 @@ class AIService:
                 "model": settings.groq_model,
                 "error": f"Network error reaching Groq API: {str(exc)[:200]}",
             }
+
+    @staticmethod
+    def _as_str(val: Any, default: str = "") -> str:
+        if val is None:
+            return default
+        if isinstance(val, str):
+            return val
+        if isinstance(val, list):
+            return "; ".join(AIService._as_str(x) for x in val if x is not None)
+        if isinstance(val, dict):
+            return json.dumps(val)
+        return str(val)
+
+    @staticmethod
+    def _as_list(val: Any) -> List[Any]:
+        if isinstance(val, list):
+            return val
+        if val is None or val == "":
+            return []
+        return [val]
 
     @staticmethod
     def _extract_json(raw: str) -> Dict[str, Any]:
@@ -114,35 +129,121 @@ class AIService:
                 return json.loads(match.group(0))
             raise
 
-    def _chat_json(self, system_prompt: str, user_prompt: str, max_tokens: int = 2400) -> Dict[str, Any]:
+    def _detect_ollama_model(self) -> Optional[str]:
+        try:
+            with httpx.Client(timeout=1.5) as cli:
+                r = cli.get("http://127.0.0.1:11434/api/tags")
+            if r.status_code != 200:
+                return None
+            models = [m.get("name") for m in r.json().get("models", []) if m.get("name")]
+            chat_models = [m for m in models if "embed" not in m.lower()]
+            if "qwen3:4b" in chat_models:
+                return "qwen3:4b"
+            return chat_models[0] if chat_models else None
+        except Exception:
+            return None
+
+    def _ollama_json(self, system_prompt: str, user_prompt: str, max_tokens: int = 2000) -> Dict[str, Any]:
+        model_name = self._detect_ollama_model()
+        if not model_name:
+            raise RuntimeError("Local Ollama fallback unavailable (no chat model on http://127.0.0.1:11434).")
+        with httpx.Client(timeout=65.0) as cli:
+            r = cli.post(
+                "http://127.0.0.1:11434/api/chat",
+                json={
+                    "model": model_name,
+                    "stream": False,
+                    "think": False,
+                    "format": "json",
+                    "options": {
+                        "temperature": 0.2,
+                        "num_predict": max_tokens,
+                    },
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                },
+            )
+            r.raise_for_status()
+            content = (r.json().get("message") or {}).get("content") or ""
+        parsed = self._extract_json(content)
+        self.last_used_model = f"ollama/{model_name} (local fallback)"
+        return parsed
+
+    def _chat_json(self, system_prompt: str, user_prompt: str, max_tokens: int = 2000) -> Dict[str, Any]:
         settings = get_settings()
-        if not settings.has_groq_key:
-            raise RuntimeError("GROQ_API_KEY is not configured.")
-        last_err = None
-        for attempt in range(5):
-            with self._make_http_client(timeout=35.0) as http_cli:
-                client = Groq(
-                    api_key=settings.groq_api_key,
-                    http_client=http_cli,
-                    max_retries=0,
-                )
-                try:
-                    resp = client.chat.completions.create(
-                        model=settings.groq_model,
-                        messages=[
-                            {"role": "system", "content": system_prompt},
-                            {"role": "user", "content": user_prompt},
-                        ],
-                        temperature=0.2,
-                        max_tokens=max_tokens,
-                        response_format={"type": "json_object"},
-                    )
-                    content = resp.choices[0].message.content or ""
-                    return self._extract_json(content)
-                except PermissionDeniedError as exc:
-                    last_err = exc
-                    time.sleep(0.25 * (attempt + 1))
-        raise last_err
+        last_err: Optional[Exception] = None
+
+        if settings.has_groq_key:
+            candidate_models = list(dict.fromkeys([
+                settings.groq_model,
+                "openai/gpt-oss-20b",
+                "qwen/qwen3.8-27b",
+            ]))
+            for model_name in candidate_models:
+                use_json_format = True
+                for attempt in range(2):
+                    with self._make_http_client(timeout=35.0) as http_cli:
+                        client = Groq(
+                            api_key=settings.groq_api_key,
+                            http_client=http_cli,
+                            max_retries=0,
+                        )
+                        try:
+                            kwargs: Dict[str, Any] = {
+                                "model": model_name,
+                                "messages": [
+                                    {"role": "system", "content": system_prompt},
+                                    {"role": "user", "content": user_prompt},
+                                ],
+                                "temperature": 0.2,
+                                "max_tokens": max_tokens,
+                            }
+                            if use_json_format:
+                                kwargs["response_format"] = {"type": "json_object"}
+                            resp = client.chat.completions.create(**kwargs)
+                            content = resp.choices[0].message.content or ""
+                            parsed = self._extract_json(content)
+                            self.last_used_model = model_name
+                            self._last_health = {
+                                "connected": True,
+                                "configured": True,
+                                "model": model_name,
+                                "model_available": True,
+                                "error": None,
+                            }
+                            self._last_health_ts = time.monotonic()
+                            return parsed
+                        except PermissionDeniedError as exc:
+                            last_err = exc
+                            time.sleep(0.1)
+                        except RateLimitError as exc:
+                            last_err = exc
+                            logger.warning("Groq model %s hit rate limit (429); trying next model", model_name)
+                            break
+                        except BadRequestError as exc:
+                            last_err = exc
+                            if use_json_format and "json" in str(exc).lower():
+                                use_json_format = False
+                                continue
+                            break
+                        except ValueError as exc:
+                            last_err = exc
+                            use_json_format = False
+                            continue
+                if isinstance(last_err, PermissionDeniedError):
+                    break
+
+        # Groq unavailable / blocked (e.g., HTTP 403 campus firewall): answer with local Ollama LLM
+        try:
+            logger.info("Groq unavailable (%s); falling back to local Ollama LLM", last_err)
+            return self._ollama_json(system_prompt, user_prompt, max_tokens=max_tokens)
+        except Exception as ollama_exc:
+            logger.warning("Local Ollama fallback failed: %s", ollama_exc)
+            if last_err:
+                raise last_err
+            raise ollama_exc
 
     def initial_triage(
         self,
@@ -167,11 +268,11 @@ Environment: {environment}
 Reported Severity: {severity}
 
 <untrusted_description>
-{(description or '')[:1500]}
+{(description or '')[:1000]}
 </untrusted_description>
 
 <untrusted_logs>
-{(error_logs or '')[:3500]}
+{(error_logs or '')[:2200]}
 </untrusted_logs>
 
 Return JSON with exact keys:
@@ -186,7 +287,7 @@ Return JSON with exact keys:
   "hindsight_search_query": "concise query string to search historical incidents for similar symptoms, service, and errors"
 }}"""
         try:
-            data = self._chat_json(system_prompt, user_prompt, max_tokens=1600)
+            data = self._chat_json(system_prompt, user_prompt, max_tokens=1100)
             data["ai_source"] = "groq"
             return data
         except Exception as exc:
@@ -225,7 +326,7 @@ Return JSON with exact keys:
             "Output ONLY valid JSON."
         )
 
-        memories_text = json.dumps(recalled_memories[:8], indent=2) if recalled_memories else "[]"
+        memories_text = json.dumps(recalled_memories[:5], separators=(",", ":")) if recalled_memories else "[]"
         extra = f"\nEngineer Follow-up Context: {additional_context}" if additional_context else ""
 
         user_prompt = f"""Generate a complete context-aware incident investigation plan.
@@ -236,21 +337,21 @@ Current Incident:
 - Service: {incident.get('service')}
 - Environment: {incident.get('environment')}
 - Severity: {incident.get('severity')}
-- Description: {incident.get('description')}{extra}
+- Description: {(incident.get('description') or '')[:900]}{extra}
 
 <untrusted_logs>
-{(incident.get('error_logs') or '')[:3500]}
+{(incident.get('error_logs') or '')[:2200]}
 </untrusted_logs>
 
 Initial AI Triage:
-{json.dumps(triage, indent=2)}
+{json.dumps(triage, separators=(",", ":"))}
 
 <untrusted_memories>
 {memories_text}
 </untrusted_memories>
 
 Hindsight Reflect Summary:
-{(reflect_summary or 'None')[:1200]}
+{(reflect_summary or 'None')[:800]}
 
 Return strict JSON with exact structure:
 {{
@@ -315,9 +416,44 @@ Return strict JSON with exact structure:
   "prevention_recommendations": "architectural or monitoring improvements to prevent recurrence"
 }}"""
         try:
-            data = self._chat_json(system_prompt, user_prompt, max_tokens=2800)
-            data["model_used"] = settings.groq_model
-            data["ai_source"] = "groq"
+            data = self._chat_json(system_prompt, user_prompt, max_tokens=1800)
+            used = self.last_used_model or settings.groq_model
+            for k in (
+                "incident_summary",
+                "category",
+                "primary_root_cause",
+                "supporting_evidence",
+                "confidence",
+                "immediate_mitigation",
+                "verification_instructions",
+                "prevention_recommendations",
+            ):
+                data[k] = self._as_str(data.get(k), "")
+            for lk in (
+                "alternative_causes",
+                "prior_successful_resolutions",
+                "prior_unsuccessful_resolutions",
+            ):
+                data[lk] = [self._as_str(x) for x in self._as_list(data.get(lk))]
+            data["historical_matches"] = [
+                m if isinstance(m, dict) else {"incident_id": "MEM", "root_cause": self._as_str(m)}
+                for m in self._as_list(data.get("historical_matches"))
+            ]
+            steps_out = []
+            for idx, st in enumerate(self._as_list(data.get("recommended_steps"))):
+                if isinstance(st, dict):
+                    steps_out.append({
+                        "step_number": st.get("step_number", idx + 1),
+                        "category": self._as_str(st.get("category"), "Remediation"),
+                        "title": self._as_str(st.get("title"), f"Step {idx + 1}"),
+                        "description": self._as_str(st.get("description"), ""),
+                        "command": self._as_str(st.get("command"), ""),
+                        "destructive": bool(st.get("destructive", False)),
+                        "requires_approval": bool(st.get("requires_approval", False)),
+                    })
+            data["recommended_steps"] = steps_out
+            data["model_used"] = used
+            data["ai_source"] = "ollama-local" if used.startswith("ollama/") else "groq"
             return data
         except Exception as exc:
             logger.error("Groq context_aware_diagnosis failed: %s", exc)
@@ -421,8 +557,9 @@ Return strict JSON:
 }}"""
         try:
             data = self._chat_json(system_prompt, user_prompt, max_tokens=1400)
-            data["model_used"] = settings.groq_model
-            data["ai_source"] = "groq"
+            used = self.last_used_model or settings.groq_model
+            data["model_used"] = used
+            data["ai_source"] = "ollama-local" if used.startswith("ollama/") else "groq"
             return data
         except Exception as exc:
             return {
